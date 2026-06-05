@@ -1,0 +1,40 @@
+name: Build PS Vita VPK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup VitaSDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake git curl zip
+          git clone https://github.com/vitasdk/vdpm /tmp/vdpm
+          cd /tmp/vdpm
+          export VITASDK=/usr/local/vitasdk
+          export PATH=$VITASDK/bin:$PATH
+          ./bootstrap-vitasdk.sh
+          ./install-all.sh
+
+      - name: Build VPK
+        run: |
+          export VITASDK=/usr/local/vitasdk
+          export PATH=$VITASDK/bin:$PATH
+          mkdir -p build
+          cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release
+          make
+
+      - name: Upload VPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StardustNova
+          path: build/StardustNova.vpk
